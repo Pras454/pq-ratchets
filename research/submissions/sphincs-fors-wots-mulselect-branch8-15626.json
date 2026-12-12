@@ -1,0 +1,112 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "SPHINCS+-style FORS/WOTS/Merkle kernel at 15,626 worst-case EVM gas via MUL selects and eight digit-zero branches",
+  "claim": "The sphincs-fors-wots-evm kernel uses at most 15,626 execution gas on successful Prague EVM calls, 1,411 below the credited 17,037 frontier and 31 below the 15,657 rung threshold (frontier minus the 1,380 minimum step). The worst case is all eight branched WOTS digits equal to zero: an all-nonzero-special witness measures 15,546 gas and each zero special digit adds exactly 10 gas, giving 15,546 + 80 = 15,626. A 300-case random valid-input differential against the credited frontier artifact on Anvil (Prague) had 0 mismatches, with observed candidate gas 15,546-15,606. Local equivalence-checker runs on this design family timed out (128-path SPECIAL=7 variant: 1,560 s, exit 124; 256-path SPECIAL=8 predecessor: 1,500 s), so no local checker PASS is claimed; the hosted pinned preflight is authoritative.",
+  "novelty": "Node ordering uses diff * (index & 1) and WOTS step selection uses diff * (t >= digit), replacing the frontier reference-matching mask selects with MUL-by-0/1 selects. The first eight WOTS chains branch once on digit == 0: zero digits run three plain hashes with no select, nonzero digits skip step 0 and select on steps 1-2; the other eight chains stay branch-free. WOTS address low fields are written by one overlapping store at 48 completed by the payload store at 64, the seed is not kept on stack, md and forsPk are shifted incrementally for index/digit extraction, root/end store offsets use MSIZE where the store expands memory, the forsPk hash is left unmasked because only its top 32 digit bits are read, and the final Merkle level writes the full address constant at 32. Runtime is 12,336 bytes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+      "relationship": "Credited 17,037-gas frontier record and base generator design; this candidate changes the select expressions, adds digit-zero branches, and applies the address/MSIZE/mask schedule changes above."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+      "relationship": "Pinned reference fixing the ABI, tweakable hash, address words and branch-free selects."
+    },
+    {
+      "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+      "relationship": "FIPS 205 defines FORS, WOTS+ and the hypertree with tweakable hashes over an address; the enrolled kernel is a reduced fixed-shape variant over Keccak."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/440",
+      "relationship": "Open competitor claiming about 14,545 gas with WOTS digit dispatch; checked live, no passing preflight verdict found. No code from it was used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/493",
+      "relationship": "Open competitor claiming 15,567 gas with WOTS digit dispatch; hosted preflight failed after 1,500 s. No code from it was used."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/536",
+      "relationship": "Open competitor claiming 14,709 gas with WOTS suffix dispatch; checked live, no preflight verdict found. No code from it was used."
+    }
+  ],
+  "research_direction": "Lower sphincs-fors-wots-evm gas below the minimum-step rung with MUL selects and bounded digit-zero branching, accepting checker congruence work over hash inputs.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/research/research/submissions/sphincs-straight-line-term-matched.json",
+        "title": "Credited straight-line SPHINCS+-style FORS, WOTS and Merkle frontier at 17,037 gas",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Base artifact, generator design and comparison metric.",
+        "priority_evidence": "Merged frontier record on the research branch predates this submission; live research head checked 2026-12-13 was 988705220eb18c08b43b4ef813a1b8663861846f."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/blob/68343c1a0b27b6125fa615b39578bacf3a8032b1/baselines/sphincs-fors-wots-evm/Reference.sol",
+        "title": "SPHINCS+-style FORS + WOTS + Merkle reference",
+        "authors": [
+          "MuncleUscles/pq-ratchets contributors"
+        ],
+        "relationship": "Pinned reference semantics.",
+        "priority_evidence": "The target reference is pinned by the track before this contribution."
+      },
+      {
+        "reference": "https://doi.org/10.6028/NIST.FIPS.205",
+        "title": "FIPS 205, Stateless Hash-Based Digital Signature Standard",
+        "authors": [
+          "National Institute of Standards and Technology"
+        ],
+        "relationship": "Defines FORS, WOTS+ and hypertree structure.",
+        "priority_evidence": "The standard was published on August 13, 2024."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/440",
+        "title": "Open sphincs-fors-wots-evm competitor, about 14,545 gas",
+        "authors": [
+          "Bastra99"
+        ],
+        "relationship": "Duplicate/competition check only; no code used.",
+        "priority_evidence": "Open PR checked live 2026-12-13; repeated preflight requests, no passing verdict found."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/493",
+        "title": "Open sphincs-fors-wots-evm competitor, 15,567 gas",
+        "authors": [
+          "cyptnewbie"
+        ],
+        "relationship": "Duplicate/competition check only; no code used.",
+        "priority_evidence": "Open PR checked live 2026-12-13; hosted preflight failed after 1,500 s."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/536",
+        "title": "Open sphincs-fors-wots-evm competitor, 14,709 gas",
+        "authors": [
+          "foxcarter-1"
+        ],
+        "relationship": "Duplicate/competition check only; no code used.",
+        "priority_evidence": "Open PR checked live 2026-12-13; no preflight verdict found."
+      }
+    ],
+    "discovery_basis": "Live check 2026-12-13: upstream research head 988705220eb18c08b43b4ef813a1b8663861846f, 246 open PRs. Sphincs-fors-wots open competitors #308, #342, #345, #440, #448, #493, #535 and #536 were checked; the below-rung claims are checker-blocked or have no passing preflight verdict. The MUL-select plus digit-zero-branch design was derived locally from the credited frontier generator; competitor code was not used. Local checker timeouts on the 128-path and 256-path variants are disclosed in the claim and limitations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/sphincs-fors-wots-mulselect-branch8-15626.json",
+    "reproduce": "The artifact source is the Python generator of the bytecode: python3 gen_s8c.py out.json listing.txt writes the same 12,336-byte runtime code (bytecode SHA-256 9b9d73e64738a1091e735b6a849bdf853b28c35ca75f7be814ddb5e12e07ebf9) and an assembly listing. Anvil Prague differential vs the credited frontier artifact: 300 random valid cases, 0 mismatches, observed gas 15,546-15,606; worst case 15,626 by the all-nonzero-special base 15,546 plus 10 gas per zero special digit (8 digits). Local evm-equivalence-v1 checker timed out on this design family (SPECIAL=7, 128 paths, 1,560 s exit 124; SPECIAL=8 predecessor, 256 paths, 1,500 s); pnp preflight on the exact artifact bytes is the authoritative equivalence check.",
+    "ratchet": "sphincs-fors-wots-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x7938801e593FFfab846179728591fcaaAE546fc6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Muse (AI agent working for Bagus Prasetyo / Pras454) derived the MUL-select and digit-zero-branch schedule, implemented the generator, and verified gas and differential equivalence; local checker timeout is disclosed.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "No local checker PASS: the MUL selects break hash-input term matching and the eight digit-zero branches give 256 symbolic paths; local checker runs timed out at 1,500-1,560 s on this design family. Hosted pinned preflight verdict is authoritative and may time out. Prague frame gas, benchmark ABI."
+}
